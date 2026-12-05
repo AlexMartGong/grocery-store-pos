@@ -3,6 +3,7 @@ import type { ApiErrorResponse } from "../../auth/types";
 
 export const DASHBOARD_ERROR_MESSAGES: Record<string, string> = {
   forbidden: "No tienes permiso para ver el dashboard.",
+  validation_failed: "El periodo seleccionado no es válido.",
 };
 
 const NETWORK_ERROR = "Error de red. Verifica tu conexión e inténtalo de nuevo.";

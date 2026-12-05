@@ -24,3 +24,31 @@ export interface ProductToRestockResponse {
   currentStock: string;
   minimumStock: string;
 }
+
+// GET /dashboard/sales-weekly — Monday–Sunday; `days` always holds 7 entries in that order, zero-filled.
+export interface SalesWeeklyDay {
+  date: string; // LocalDate "YYYY-MM-DD"
+  collected: string;
+  onCredit: string;
+  tickets: number;
+}
+
+export interface SalesWeeklyResponse {
+  startDate: string;
+  endDate: string;
+  totalCollected: string;
+  totalOnCredit: string;
+  totalTickets: number;
+  days: SalesWeeklyDay[];
+}
+
+// GET /dashboard/sales-monthly
+export interface SalesMonthlyResponse {
+  year: number;
+  month: number; // 1–12
+  startDate: string;
+  endDate: string;
+  totalCollected: string;
+  totalOnCredit: string;
+  totalTickets: number;
+}
