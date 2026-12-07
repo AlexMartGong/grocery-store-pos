@@ -80,6 +80,38 @@ export const printTicket = async (
   return res.data;
 };
 
+// Weekly sales summary printed by the agent. Amounts travel as 2-decimal strings ("820.00").
+export interface AgentWeeklyReportDayDTO {
+  dayName: string;
+  date: string;
+  collected: string;
+}
+
+export interface AgentWeeklyReportDTO {
+  startDate: string;
+  endDate: string;
+  days: AgentWeeklyReportDayDTO[];
+  totalCollected: string;
+  totalOnCredit: string;
+  totalTickets: number;
+}
+
+export interface AgentWeeklyReportResponse {
+  success: boolean;
+  error?: string;
+}
+
+export const printWeeklyReport = async (
+  report: AgentWeeklyReportDTO,
+): Promise<AgentWeeklyReportResponse> => {
+  const baseUrl = useSettingsStore.getState().localAgentUrl;
+  const res = await agentClient.post<AgentWeeklyReportResponse>(
+    `${baseUrl}/api/printer/print-weekly-report`,
+    report,
+  );
+  return res.data;
+};
+
 export const pingAgent = async (urlOverride?: string): Promise<boolean> => {
   const baseUrl = urlOverride ?? useSettingsStore.getState().localAgentUrl;
   try {

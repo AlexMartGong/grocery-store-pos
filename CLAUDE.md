@@ -197,6 +197,7 @@ Feature-Driven (Domain) Architecture aligned with backend modules.
 - **Data loading** — "Async data shared hook" (every read on mount / input change goes through it).
 - **PWA updates** — "PWA update prompt" (`usePwaUpdate`, `PwaUpdatePrompt`, banner position / z-index).
 - **Public landing page** — "Public landing page" (`src/features/landing/`, static plans, WhatsApp CTAs).
+- **Owner dashboard** — "Dashboard module (`/pos/dashboard`)" (today / month / week sales, weekly print).
 - **Lint compliance** — "Lint compliance — `react-hooks/set-state-in-effect`" and "`react-hooks/refs`".
 
 Subsequent features MUST reuse these primitives:
@@ -240,6 +241,8 @@ Subsequent features MUST reuse these primitives:
     - `mapSubscriptionsError` — `src/features/subscriptions/utils/errorMessages.ts` (codes: `plan_not_found`,
       `subscription_not_found`, `station_limit_exceeded`, `store_not_found`, `validation_failed`, `forbidden`,
       `conflict`)
+    - `mapDashboardError` — `src/features/dashboard/utils/errorMessages.ts` (codes: `forbidden`,
+      `validation_failed`)
 
   Never add unrelated error codes to another feature's map.
 - **Field-level error state:** When endpoint returns `400` `{ error: "validation_failed", fields:
@@ -332,6 +335,8 @@ Subsequent features MUST reuse these primitives:
         - `/pos/products` — ProductsList (OWNER + CASHIER read; OWNER-only writes nested under OwnerGuard)
         - `/pos/customers` — CustomersList (OWNER + CASHIER read-only; OWNER-only writes nested under OwnerGuard)
         - OwnerGuard (layout route, OWNER only)
+            - `/pos/dashboard` — DashboardScreen (sales today / month / week, restock, activity)
+            - `/pos/shifts` — CashShiftsScreen (closed shifts history)
             - `/pos/users` — UsersList
             - `/pos/users/new` — UserForm (create)
             - `/pos/users/:id/edit` — UserForm (edit)
@@ -444,9 +449,9 @@ Subsequent features MUST reuse these primitives:
   visible because data correction (and reactivation) is still useful on inactive rows. Reference:
   `src/features/customers/components/CustomersList.tsx`.
 - **Distinct sidebar icons per nav target:** Every `NavLink` uses a visually distinct lucide icon. Current
-  in `StoreLayout.tsx`: `ShoppingCart` → `/pos/sales`, `ListOrdered` → `/pos/sales-history`, `Package` →
-  Productos, `UserRound` → Clientes, `Users` → Usuarios (staff). New nav targets must pick a glyph not
-  already used.
+  in `StoreLayout.tsx`: `LayoutDashboard` → Dashboard, `ShoppingCart` → `/pos/sales`, `ListOrdered` →
+  `/pos/sales-history`, `Wallet` → Cortes, `Package` → Productos, `UserRound` → Clientes, `Users` →
+  Usuarios (staff). New nav targets must pick a glyph not already used.
 
 - **Cross-feature deep-link via URL params:** When a list links into another feature's filtered view
   (e.g. `CustomersList` → `/pos/sales-history?customerId=<id>`), encode the filter as a query param
@@ -944,6 +949,7 @@ Subsequent features MUST reuse these primitives:
       PC `config.properties`. `handleSubmit` checks the `setLocalAgentUrl` boolean: a rejected (non-private)
       URL keeps the modal open and fires `toast.error` instead of calling `onClose()`.
     - **`agentApi.ts` (`src/shared/api/agentApi.ts`):** `printTicket(dto)` (POST, 8 s timeout),
+      `printWeeklyReport(dto)` (POST `/api/printer/print-weekly-report`, 8 s, see "Dashboard module"),
       `pingAgent(url?)` (OPTIONS, 3 s timeout), `fetchStationsFromCloud()` (authenticated
       `GET /stores/me/stations` via `apiClient`, returns `StoreStationResponse[]` — `{ id, name,
       agentUrl: string | null, status }` — or `[]` on error; `console.warn` on failure, never throws).
@@ -1034,3 +1040,45 @@ Subsequent features MUST reuse these primitives:
     - **Out of scope (backend has no endpoint):** per-store station usage (only the tenant-scoped
       `GET /stores/me/stations` exists, so cards show the plan's `max_stations` cap, not actual usage)
       and SaaS payment history (`SaasPaymentRepository` has no finders and no controller reads it).
+
+- **Dashboard module (`/pos/dashboard`, `src/features/dashboard/`):** OWNER-only (route under
+  `OwnerGuard`, sidebar link `isOwner`-gated). Top row Hoy | Mes (`xl:grid-cols-2`), then the weekly
+  block, then Productos por agotar (2/3) + Actividad reciente (1/3). Breakpoints are one step later
+  than the generic table rule because the sidebar stays pinned here (256 px from `md`): Hoy | Mes sit
+  side by side only from `xl`. `PeriodNav` shows "Anterior"/"Siguiente" text from `lg`; the month card
+  passes `compact` (icon-only, `aria-label` + `title`) because title + text nav wrap in a half-width card.
+    - **Endpoints (camelCase, never 404 — zeros when there are no sales):** `GET /dashboard/sales-today`
+      (`getSalesToday`), `GET /dashboard/sales-weekly?date=` (`getSalesWeekly(date)`, any day of the
+      week; the backend snaps it to Monday, `days` always 7 entries Monday → Sunday) and
+      `GET /dashboard/sales-monthly?year=&month=` (`getSalesMonthly(year, month)`). The frontend always
+      sends the period explicitly. A bad parameter is `400 validation_failed`.
+    - **Dates (`utils/dates.ts`):** "today" is the store day in `America/Mexico_City` (the backend's
+      boundary), built by `todayInStoreZone()` from `formatToParts` — never from a locale's date pattern
+      (`en-CA` & co. change between ICU versions). Every `LocalDate` (`startDate`, `endDate`,
+      `days[].date`) is parsed as UTC midnight and formatted with `timeZone: "UTC"` (`formatDayShort`,
+      `formatWeekRange`, `formatMonthYear`); week/month arithmetic is UTC (`addDays`, `mondayOf`,
+      `shiftMonth`), and `dayNameOf` derives the Spanish name from the date, not the array index.
+    - **Hooks lifted to the screen:** `useMonthlySales()` / `useWeeklySales()` hold the period
+      (`{ year, month }` / Monday) and load through `useAsyncData` with `useCallback` fetchers. They are
+      called in `DashboardScreen` and passed as props (`MonthlySales` / `WeeklySales`, same idiom as
+      `PosCatalog`), so "Sincronizar" reloads every block without resetting the period on screen.
+      `today` is re-read each render, so "Siguiente" (disabled on the current month/week) and the "Hoy"
+      badge stay right past midnight. `PeriodNav` is the shared `< Anterior | label | Siguiente >`.
+    - **Figures hierarchy (`SalesFigures.tsx`):** `FiguresPanel` renders Cobrado as the headline
+      (`text-3xl md:text-4xl font-bold tabular-nums`), Fiados in a separate amber block with
+      `HandCoins` + "Fiados (por cobrar)" — credit is never presented as money taken in — and tickets
+      as a discreet line. First load = same-height skeleton; a refetch dims the previous figures. On
+      `error` the cards render only `CardError`: `useAsyncData` keeps stale `data` after a failure, and
+      the new period's label must never sit next to the old period's numbers.
+    - **Weekly breakdown (`WeekBreakdown.tsx`):** `hidden lg:block` `table-fixed` table (fixed widths
+      ≈ 512 px + Fecha; five columns don't fit next to the sidebar at `md`) + `lg:hidden` cards. The
+      current day (only while viewing the current week) gets `bg-emerald-50/60` + a "Hoy" badge +
+      `aria-current="date"` — never color alone.
+    - **Weekly print:** "Imprimir resumen" (`w-44`, `Loader2` ↔ `Printer`) is disabled while the week
+      loads, failed or prints. `usePrintWeeklyReport` maps the week with `toWeeklyReportDTO`
+      (`utils/weeklyReport.ts`) and calls `printWeeklyReport`; `success: false` → `toast.error` with the
+      agent's `error`, any exception → "No se pudo conectar al agente local…". Agent contract:
+      `POST {localAgentUrl}/api/printer/print-weekly-report`, body `{ startDate, endDate, days: [{ dayName,
+      date, collected }], totalCollected, totalOnCredit, totalTickets }` — amounts as 2-decimal strings
+      via `Number(v).toFixed(2)` (the wire sends JSON numbers despite the `string` type), `totalTickets`
+      a number; response `{ success: boolean, error?: string }`.
