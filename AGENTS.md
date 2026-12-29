@@ -95,7 +95,8 @@ Senior Frontend Engineer building a multi-tenant POS SPA.
 Feature-Driven (Domain) Architecture aligned with backend modules.
 
 - `src/features/<feature-name>` — components, hooks, stores, API per domain (`admin`, `stores`, `users`,
-  `products`, `sales`, `customers`, `cash`, `notifications`, `inventory`, `settings`, `landing`).
+  `products`, `sales`, `customers`, `cash`, `notifications`, `inventory`, `settings`, `landing`,
+  `finances`).
 - `src/shared/` — global UI components, utilities, generic hooks.
 - `src/routes/` — route definitions mapping to feature pages.
 
@@ -199,6 +200,7 @@ Feature-Driven (Domain) Architecture aligned with backend modules.
 - **PWA updates** — "PWA update prompt" (`usePwaUpdate`, `PwaUpdatePrompt`, banner position / z-index).
 - **Public landing page** — "Public landing page" (`src/features/landing/`, static plans, WhatsApp CTAs).
 - **Owner dashboard** — "Dashboard module (`/pos/dashboard`)" (today / month / week sales, weekly print).
+- **Money flow** — "Finances module (`/pos/finances`)" (restocks, expenses, capital injections).
 - **Lint compliance** — "Lint compliance — `react-hooks/set-state-in-effect`" and "`react-hooks/refs`".
 
 Subsequent features MUST reuse these primitives:
@@ -244,6 +246,10 @@ Subsequent features MUST reuse these primitives:
       `conflict`)
     - `mapDashboardError` — `src/features/dashboard/utils/errorMessages.ts` (codes: `forbidden`,
       `validation_failed`)
+    - `mapFinancesError` — `src/features/finances/utils/errorMessages.ts` (codes:
+      `financial_movement_not_found`, `open_shift_not_found`, `future_movement_date`,
+      `past_date_cannot_affect_shift`, `shift_already_closed`, `invalid_date_range`, `validation_failed`,
+      `forbidden`)
 
   Never add unrelated error codes to another feature's map.
 - **Field-level error state:** When endpoint returns `400` `{ error: "validation_failed", fields:
@@ -338,6 +344,7 @@ Subsequent features MUST reuse these primitives:
         - OwnerGuard (layout route, OWNER only)
             - `/pos/dashboard` — DashboardScreen (sales today / month / week, restock, activity)
             - `/pos/shifts` — CashShiftsScreen (closed shifts history)
+            - `/pos/finances` — FinancesScreen (money flow: summary, concepts, movements)
             - `/pos/users` — UsersList
             - `/pos/users/new` — UserForm (create)
             - `/pos/users/:id/edit` — UserForm (edit)
@@ -372,8 +379,9 @@ Subsequent features MUST reuse these primitives:
   `ProductsList.tsx`, `CustomersList.tsx`). Never `parseFloat` for arithmetic that will be persisted; use
   `Number()` only for display-only ratio checks (e.g., credit-usage thresholds).
 - **Layout nesting:** `AdminLayout` and `StoreLayout` (in `src/shared/components/layout/`) render
-  `<main className="flex-1 bg-slate-50 p-6 md:p-8">`. Pages inside MUST NOT add `min-h-screen` or
-  `bg-slate-50`. Page root: `<div className="px-4 py-8">`.
+  `<main className="relative flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8">`. Pages inside MUST NOT add
+  `min-h-screen` or `bg-slate-50`. Page root: `<div className="px-4 py-8">`. Keep `relative`: without it
+  `absolute`/`sr-only` descendants escape the scroller and stretch the document (blank strip at the bottom).
 - **Responsive data tables:** `<div className="hidden md:block ..."><table>` desktop +
   `<ul className="md:hidden ...">` of `<li>` cards mobile. Reference: `StoresList.tsx`.
 - **Inline destructive confirmation:** local state (`confirmDeleteId: string | null`) + in-place
@@ -451,7 +459,7 @@ Subsequent features MUST reuse these primitives:
   `src/features/customers/components/CustomersList.tsx`.
 - **Distinct sidebar icons per nav target:** Every `NavLink` uses a visually distinct lucide icon. Current
   in `StoreLayout.tsx`: `LayoutDashboard` → Dashboard, `ShoppingCart` → `/pos/sales`, `ListOrdered` →
-  `/pos/sales-history`, `Wallet` → Cortes, `Package` → Productos, `UserRound` → Clientes, `Users` →
+  `/pos/sales-history`, `Wallet` → Cortes, `Banknote` → Finanzas, `Package` → Productos, `UserRound` → Clientes, `Users` →
   Usuarios (staff). New nav targets must pick a glyph not already used.
 
 - **Cross-feature deep-link via URL params:** When a list links into another feature's filtered view
@@ -798,6 +806,10 @@ Subsequent features MUST reuse these primitives:
       `closeMenu()` before opening `CloseShiftModal` to close the mobile sidebar.
     - **`StoreLayout` mount fetch:** `useCallback(() => { void fetchCurrentShift(); }, [fetchCurrentShift])`
       + `useEffect(() => { loadShift(); }, [loadShift])` — satisfies `react-hooks/set-state-in-effect`.
+    - **Cash drawer flows:** `CashShiftResponse.cash_inflows` / `cash_outflows` (capital injections /
+      restocks + expenses) are filled only by preview and close. `CloseShiftModal` shows both rows when
+      either is non-zero. `expected_balance` already includes them, so its receipt label is "Efectivo
+      esperado".
     - **Cash API (`src/features/cash/api/cashApi.ts`):** `getCurrentShift()` catches 404 → `null`; other
       errors propagate. `getShiftHistory({ page, size, sort? })` (sort default `openedAt,desc` — Spring
       `Pageable` sorts on the Java entity property, not the snake_case JSON key) backs the OWNER-only
@@ -1053,7 +1065,7 @@ Subsequent features MUST reuse these primitives:
       week; the backend snaps it to Monday, `days` always 7 entries Monday → Sunday) and
       `GET /dashboard/sales-monthly?year=&month=` (`getSalesMonthly(year, month)`). The frontend always
       sends the period explicitly. A bad parameter is `400 validation_failed`.
-    - **Dates (`utils/dates.ts`):** "today" is the store day in `America/Mexico_City` (the backend's
+    - **Dates (`src/shared/utils/dates.ts`, shared with finances):** "today" is the store day in `America/Mexico_City` (the backend's
       boundary), built by `todayInStoreZone()` from `formatToParts` — never from a locale's date pattern
       (`en-CA` & co. change between ICU versions). Every `LocalDate` (`startDate`, `endDate`,
       `days[].date`) is parsed as UTC midnight and formatted with `timeZone: "UTC"` (`formatDayShort`,
@@ -1064,12 +1076,13 @@ Subsequent features MUST reuse these primitives:
       called in `DashboardScreen` and passed as props (`MonthlySales` / `WeeklySales`, same idiom as
       `PosCatalog`), so "Sincronizar" reloads every block without resetting the period on screen.
       `today` is re-read each render, so "Siguiente" (disabled on the current month/week) and the "Hoy"
-      badge stay right past midnight. `PeriodNav` is the shared `< Anterior | label | Siguiente >`.
+      badge stay right past midnight. `PeriodNav`
+      (`src/shared/components/ui/`) is the shared `< Anterior | label | Siguiente >`.
     - **Figures hierarchy (`SalesFigures.tsx`):** `FiguresPanel` renders Cobrado as the headline
       (`text-3xl md:text-4xl font-bold tabular-nums`), Fiados in a separate amber block with
       `HandCoins` + "Fiados (por cobrar)" — credit is never presented as money taken in — and tickets
       as a discreet line. First load = same-height skeleton; a refetch dims the previous figures. On
-      `error` the cards render only `CardError`: `useAsyncData` keeps stale `data` after a failure, and
+      `error` the cards render only `CardError` (`src/shared/components/ui/`): `useAsyncData` keeps stale `data` after a failure, and
       the new period's label must never sit next to the old period's numbers.
     - **Weekly breakdown (`WeekBreakdown.tsx`):** `hidden lg:block` `table-fixed` table (fixed widths
       ≈ 512 px + Fecha; five columns don't fit next to the sidebar at `md`) + `lg:hidden` cards. The
@@ -1083,3 +1096,26 @@ Subsequent features MUST reuse these primitives:
       date, collected }], totalCollected, totalOnCredit, totalTickets }` — amounts as 2-decimal strings
       via `Number(v).toFixed(2)` (the wire sends JSON numbers despite the `string` type), `totalTickets`
       a number; response `{ success: boolean, error?: string }`.
+
+- **Finances module (`/pos/finances`, `src/features/finances/`):** OWNER-only (route under `OwnerGuard`,
+  sidebar link `isOwner`-gated). Money in/out of the business outside sales.
+    - **Wire format is camelCase.** Money is typed `string` but arrives as a JSON number: compare with
+      `Number()`, seed inputs with `Number(v).toFixed(2)`. `createdAt` is `null` in the POST response.
+      Backend `message`s are English, so `mapFinancesError` is map-first.
+    - **`financesApi.ts`:** `createMovement`, `updateMovement`, `deleteMovement` (soft, idempotent),
+      `getMovements` (fixed order, never send `sort`), `getConcepts`, `getFinanceSummary`.
+      `FinancialMovementRequest.notes` is **required** (`string | null`) because `PUT` replaces it.
+    - **State:** `FinancesScreen` owns `useFinancePeriod` (month / week, pure math in `utils/period.ts`),
+      the summary read and `useMovements`, so every mutation reloads both. `useMovements` takes the open
+      `shiftId` to refetch when the shift closes (rows become non-editable) and steps back a page when
+      the current one empties.
+    - **Errors:** a failed summary or list shows only `CardError`, never figures from another period. A
+      failed delete is a `toast.error` (not `reportError`, which would hide the table) and reloads. A
+      save that fails with `shift_already_closed` / `financial_movement_not_found` reloads too, keeping
+      the modal open.
+    - **`MovementModal`** (form state, seeding and submit in `hooks/useMovementForm.ts`): shared `Modal` with a scrolling body; `open` is separate from `movement` so
+      the exit animation keeps its title. Concepts feed a native `<datalist>`. The "efectivo de la caja"
+      switch is **derived, not mutated**: `canAffect = date === today || (movement?.affectsCashShift &&
+      date === movement.movementDate)` (the second half keeps a shift that spans midnight editable).
+    - `editable === false` (closed shift) disables Editar/Eliminar with a `title` and `sr-only` text.
+    - Type label/badge/icon live once in `utils/movementTypes.ts`.

@@ -9,7 +9,9 @@ import {
 } from "react";
 import {
   ArrowDownCircle,
+  ArrowDownToLine,
   ArrowUpCircle,
+  ArrowUpFromLine,
   CheckCircle2,
   Loader2,
   X,
@@ -118,7 +120,7 @@ export const CloseShiftModal = ({ open, onClose }: Props) => {
         aria-labelledby={titleId}
         aria-describedby={descId}
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full max-w-md transform rounded-t-2xl bg-white p-4 shadow-2xl transition-all duration-300 ease-out sm:rounded-2xl sm:p-6 ${
+        className={`relative max-h-[90dvh] w-full max-w-md transform overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl transition-all duration-300 ease-out sm:rounded-2xl sm:p-6 ${
           show
             ? "translate-y-0 opacity-100 sm:scale-100"
             : "translate-y-4 opacity-0 sm:translate-y-0 sm:scale-95"
@@ -255,13 +257,18 @@ const FormStep = ({
           {previewError}
         </p>
       )}
-      {!previewLoading && preview?.expected_balance && (
+      {!previewLoading && preview?.expected_balance != null && (
         <div className="mt-3 rounded-md bg-indigo-50 px-3 py-2 text-sm text-indigo-800">
           El sistema espera:{" "}
           <span className="font-semibold tabular-nums">
             {formatMoney(preview.expected_balance)}
           </span>
         </div>
+      )}
+      {preview && hasCashFlows(preview) && (
+        <dl className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200">
+          <CashFlowRows shift={preview} />
+        </dl>
       )}
 
       <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
@@ -400,7 +407,8 @@ const ReceiptStep = ({ titleId, descId, shift, onFinish }: ReceiptStepProps) => 
 
       <dl className="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200">
         <SummaryRow label="Fondo inicial" value={shift.opening_balance} />
-        <SummaryRow label="Ventas esperadas" value={shift.expected_balance} />
+        {hasCashFlows(shift) && <CashFlowRows shift={shift} />}
+        <SummaryRow label="Efectivo esperado" value={shift.expected_balance} />
         <SummaryRow label="Efectivo contado" value={shift.real_balance} />
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <dt className="text-sm font-semibold text-slate-700">
@@ -431,6 +439,32 @@ const ReceiptStep = ({ titleId, descId, shift, onFinish }: ReceiptStepProps) => 
     </>
   );
 };
+
+const hasCashFlows = (shift: CashShiftResponse) =>
+  Number(shift.cash_inflows ?? 0) !== 0 || Number(shift.cash_outflows ?? 0) !== 0;
+
+const CashFlowRows = ({ shift }: { shift: CashShiftResponse }) => (
+  <>
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <dt className="flex items-center gap-2 text-sm text-slate-600">
+        <ArrowDownToLine className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+        Entradas de efectivo (inyecciones)
+      </dt>
+      <dd className="text-sm font-medium tabular-nums text-slate-900">
+        +{formatMoney(shift.cash_inflows ?? 0)}
+      </dd>
+    </div>
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <dt className="flex items-center gap-2 text-sm text-slate-600">
+        <ArrowUpFromLine className="h-4 w-4 shrink-0 text-rose-600" aria-hidden />
+        Salidas de efectivo (surtidas/gastos)
+      </dt>
+      <dd className="text-sm font-medium tabular-nums text-slate-900">
+        −{formatMoney(shift.cash_outflows ?? 0)}
+      </dd>
+    </div>
+  </>
+);
 
 const SummaryRow = ({
   label,

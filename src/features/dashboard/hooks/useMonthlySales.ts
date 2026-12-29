@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useAsyncData } from "../../../shared/hooks/useAsyncData";
 import { getSalesMonthly } from "../api/dashboardApi";
-import { formatMonthYear, shiftMonth, todayInStoreZone, yearMonthOf } from "../utils/dates";
+import { formatMonthYear, shiftMonth, todayInStoreZone, yearMonthOf } from "../../../shared/utils/dates";
 import { mapDashboardError } from "../utils/errorMessages";
 
 export const useMonthlySales = () => {

@@ -1,6 +1,7 @@
 import { TrendingUp } from "lucide-react";
 import type { SalesTodayResponse } from "../types";
-import { CardError, FiguresPanel } from "./SalesFigures";
+import { CardError } from "../../../shared/components/ui/CardError";
+import { FiguresPanel } from "./SalesFigures";
 
 interface SalesTodayCardProps {
   data: SalesTodayResponse | undefined;

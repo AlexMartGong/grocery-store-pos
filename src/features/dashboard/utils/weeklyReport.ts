@@ -1,6 +1,6 @@
 import type { AgentWeeklyReportDTO } from "../../../shared/api/agentApi";
 import type { SalesWeeklyResponse } from "../types";
-import { dayNameOf } from "./dates";
+import { dayNameOf } from "../../../shared/utils/dates";
 
 // BigDecimal arrives as a JSON number despite the `string` type; Number() accepts both.
 const money = (value: string): string => Number(value).toFixed(2);

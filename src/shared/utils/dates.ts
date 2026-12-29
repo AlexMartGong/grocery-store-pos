@@ -1,4 +1,4 @@
-// LocalDate helpers for the dashboard. Every "YYYY-MM-DD" string is handled as UTC midnight
+// Shared LocalDate helpers (dashboard, finances). Every "YYYY-MM-DD" string is handled as UTC midnight
 // (`new Date(iso)` parses a bare date that way), so arithmetic and formatting pin `timeZone: "UTC"`;
 // otherwise America/Mexico_City renders the previous day. "Today" itself comes from the store zone,
 // the same day boundary the backend uses.

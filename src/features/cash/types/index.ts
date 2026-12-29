@@ -12,6 +12,9 @@ export interface CashShiftResponse {
   real_balance: string | null;
   difference: string | null;
   notes: string | null;
+  /** Only filled by preview and close; `null` elsewhere. */
+  cash_inflows?: string | null;
+  cash_outflows?: string | null;
 }
 
 export interface OpenShiftRequest {
