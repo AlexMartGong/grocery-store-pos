@@ -378,8 +378,9 @@ Subsequent features MUST reuse these primitives:
   `ProductsList.tsx`, `CustomersList.tsx`). Never `parseFloat` for arithmetic that will be persisted; use
   `Number()` only for display-only ratio checks (e.g., credit-usage thresholds).
 - **Layout nesting:** `AdminLayout` and `StoreLayout` (in `src/shared/components/layout/`) render
-  `<main className="flex-1 bg-slate-50 p-6 md:p-8">`. Pages inside MUST NOT add `min-h-screen` or
-  `bg-slate-50`. Page root: `<div className="px-4 py-8">`.
+  `<main className="relative flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8">`. Pages inside MUST NOT add
+  `min-h-screen` or `bg-slate-50`. Page root: `<div className="px-4 py-8">`. Keep `relative`: without it
+  `absolute`/`sr-only` descendants escape the scroller and stretch the document (blank strip at the bottom).
 - **Responsive data tables:** `<div className="hidden md:block ..."><table>` desktop +
   `<ul className="md:hidden ...">` of `<li>` cards mobile. Reference: `StoresList.tsx`.
 - **Inline destructive confirmation:** local state (`confirmDeleteId: string | null`) + in-place

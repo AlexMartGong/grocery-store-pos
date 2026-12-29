@@ -204,7 +204,7 @@ export const StoreLayout = () => {
                         </button>
                     </div>
                 </header>
-                <main className="flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8">
+                <main className="relative flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8">
                     <Outlet />
                 </main>
             </div>
