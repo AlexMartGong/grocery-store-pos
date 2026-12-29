@@ -1,7 +1,8 @@
 import { CalendarDays } from "lucide-react";
 import type { MonthlySales } from "../hooks/useMonthlySales";
-import { PeriodNav } from "./PeriodNav";
-import { CardError, FiguresPanel } from "./SalesFigures";
+import { PeriodNav } from "../../../shared/components/ui/PeriodNav";
+import { CardError } from "../../../shared/components/ui/CardError";
+import { FiguresPanel } from "./SalesFigures";
 
 export const SalesMonthCard = ({ monthly }: { monthly: MonthlySales }) => (
   <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-8">

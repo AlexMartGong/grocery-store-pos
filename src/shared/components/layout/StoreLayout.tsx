@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+    Banknote,
     LayoutDashboard,
     ListOrdered,
     LockKeyhole,
@@ -112,6 +113,12 @@ export const StoreLayout = () => {
                         <NavLink to="/pos/shifts" className={navLinkClass} onClick={closeMenu}>
                             <Wallet size={18} />
                             Cortes
+                        </NavLink>
+                    )}
+                    {isOwner && (
+                        <NavLink to="/pos/finances" className={navLinkClass} onClick={closeMenu}>
+                            <Banknote size={18} />
+                            Finanzas
                         </NavLink>
                     )}
                     <NavLink to="/pos/products" className={navLinkClass} onClick={closeMenu}>

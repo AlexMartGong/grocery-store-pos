@@ -85,6 +85,12 @@ const CashShiftsScreen = lazy(() =>
   })),
 );
 
+const FinancesScreen = lazy(() =>
+  import("../features/finances/components/FinancesScreen").then((m) => ({
+    default: m.FinancesScreen,
+  })),
+);
+
 const RouteFallback = () => (
   <div className="flex min-h-[60vh] items-center justify-center">
     <Loader2 aria-label="Cargando" className="h-8 w-8 animate-spin text-indigo-600" />
@@ -124,6 +130,7 @@ const router = createBrowserRouter([
         children: [
           { path: "dashboard", element: suspense(<DashboardScreen />) },
           { path: "shifts", element: suspense(<CashShiftsScreen />) },
+          { path: "finances", element: suspense(<FinancesScreen />) },
           { path: "users", element: suspense(<UsersList />) },
           { path: "users/new", element: suspense(<UserForm />) },
           { path: "users/:id/edit", element: suspense(<UserForm />) },

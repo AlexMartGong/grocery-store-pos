@@ -1,6 +1,6 @@
 import { formatMoney } from "../../sales/utils/format";
 import type { SalesWeeklyDay } from "../types";
-import { dayNameOf, formatDayShort } from "../utils/dates";
+import { dayNameOf, formatDayShort } from "../../../shared/utils/dates";
 
 interface WeekBreakdownProps {
   days: SalesWeeklyDay[] | undefined;

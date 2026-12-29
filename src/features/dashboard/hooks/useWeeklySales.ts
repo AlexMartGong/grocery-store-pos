@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useAsyncData } from "../../../shared/hooks/useAsyncData";
 import { getSalesWeekly } from "../api/dashboardApi";
-import { addDays, formatWeekRange, mondayOf, todayInStoreZone, yearMonthOf } from "../utils/dates";
+import { addDays, formatWeekRange, mondayOf, todayInStoreZone, yearMonthOf } from "../../../shared/utils/dates";
 import { mapDashboardError } from "../utils/errorMessages";
 
 export const useWeeklySales = () => {

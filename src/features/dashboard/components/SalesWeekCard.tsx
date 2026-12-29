@@ -1,8 +1,9 @@
 import { CalendarRange, Loader2, Printer } from "lucide-react";
 import type { WeeklySales } from "../hooks/useWeeklySales";
 import { usePrintWeeklyReport } from "../hooks/usePrintWeeklyReport";
-import { PeriodNav } from "./PeriodNav";
-import { CardError, FiguresPanel } from "./SalesFigures";
+import { PeriodNav } from "../../../shared/components/ui/PeriodNav";
+import { CardError } from "../../../shared/components/ui/CardError";
+import { FiguresPanel } from "./SalesFigures";
 import { WeekBreakdown } from "./WeekBreakdown";
 
 export const SalesWeekCard = ({ weekly }: { weekly: WeeklySales }) => {
